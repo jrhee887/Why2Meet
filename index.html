@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>why2meet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: #000;
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    overflow-x: clip;
+  }
+  a { color: #0000cc; }
+  #topbar {
+    border-bottom: 1px solid #bbb;
+    padding: 10px 20px 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #logo {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 32px;
+    font-weight: bold;
+    letter-spacing: -1px;
+    color: #000;
+    text-decoration: none;
+  }
+  #logo span { color: #339900; }
+  #topbar .links a { margin-left: 14px; font-size: 13px; }
+  #main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  .center { text-align: center; }
+  .tagline { color: #333; margin: 6px 0 26px; }
+  h1.eventname { font-size: 26px; font-weight: bold; margin: 6px 0 4px; text-align: center; overflow-wrap: anywhere; }
+  .sharelink { text-align: center; font-size: 13px; color: #333; margin-bottom: 22px; }
+  .box { border: 1px solid #999; background: #fafafa; padding: 14px 18px; margin: 0 auto 20px; }
+  .box h2 { font-size: 15px; margin: 0 0 10px; font-weight: bold; }
+  label { font-size: 13px; }
+  input[type=text], textarea {
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 16px;
+    border: 1px solid #999;
+    padding: 4px 5px;
+    background: #fff;
+    color: #000;
+  }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid #339900; outline-offset: 1px; }
+  textarea { width: 100%; height: 110px; resize: vertical; }
+  button {
+    font-family: Verdana, Arial, sans-serif;
+    font-size: 14px;
+    min-height: 36px;
+    padding: 4px 14px;
+    border: 1px solid #777;
+    background: linear-gradient(#fdfdfd, #ddd);
+    color: #000;
+    cursor: pointer;
+  }
+  button:hover { background: linear-gradient(#fff, #e8e8e8); }
+  button:disabled { color: #888; cursor: default; }
+  button.big { font-size: 17px; padding: 6px 24px; min-height: 44px; }
+  .cols { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .cols > div { flex: 1 1 320px; }
+  .prompt { font-size: 18px; font-weight: bold; margin: 0 0 8px; }
+  .note { font-size: 13px; color: #555; }
+  .resp { border: 1px solid #c3c3c3; border-left: 6px solid #339900; background: #fff; padding: 8px 10px; margin-bottom: 8px; }
+  .resp .who { font-weight: bold; font-size: 13px; }
+  .resp .when { font-size: 12px; color: #777; margin-left: 6px; }
+  .resp .text { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .resp.mine { border-left-color: #1a6600; background: #eef7e8; }
+  .resp .del { float: right; font-size: 12px; min-height: 0; padding: 1px 6px; }
+  .legend { font-size: 12px; color: #333; margin-bottom: 8px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; vertical-align: middle; border: 1px solid #1a6600; background: #eef7e8; margin: 0 3px 0 8px; }
+  .empty { color: #888; font-style: italic; padding: 10px 0; }
+  .err { color: #cc0000; font-size: 13px; min-height: 18px; margin-top: 4px; }
+  .evlist { list-style: none; padding: 0; margin: 0; }
+  .evlist li { padding: 6px 0; border-bottom: 1px dotted #ccc; }
+  .evlist .cnt { color: #666; font-size: 12px; margin-left: 6px; }
+  #status { text-align: center; font-size: 13px; color: #996600; min-height: 18px; }
+  #footer { text-align: center; font-size: 12px; color: #666; margin: 10px 0 30px; }
+  .sharelink input { font-size: 14px; width: min(420px, 100%); text-align: center; }
+  .setup { max-width: 620px; }
+  .setup code { background: #eee; padding: 1px 4px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <a id="logo" href="#">why<span>2</span>meet</a>
+  <div class="links"><a href="#">New Event</a><a href="#about">About</a></div>
+</div>
+
+<div id="status"></div>
+<div id="main"><p class="center note">Loading…</p></div>
+<div id="footer">why2meet · anyone with an event's link can read and add responses</div>
+
+<!-- ============ CONFIG: paste your Supabase values here ============ -->
+<script>
+  const SUPABASE_URL = 'https://rulsatpumdhyhvisltok.supabase.co';   // e.g. 'https://abcdxyz.supabase.co'
+  const SUPABASE_KEY = 'sb_publishable_NQcIyCw7NEOejcOIpRmSbg_lmchJ6JI';   // the PUBLISHABLE / anon public key (never the secret key)
+</script>
+<!-- ================================================================== -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+{
+  const main = document.getElementById('main');
+  const status = document.getElementById('status');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const fmt = t => t ? new Date(t).toLocaleString() : '';
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID()
+    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  const newEventId = () => {
+    const a = crypto.getRandomValues(new Uint8Array(8));
+    return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  };
+
+  let sb = null, timer = null;
+
+  function setupMessage(why) {
+    main.innerHTML = `<div class="box setup">
+      <h2>why2meet isn't connected to a database yet</h2>
+      <p>${esc(why)}</p>
+      <p>Open <code>index.html</code>, find the CONFIG block near the bottom, and paste in your
+      Supabase project URL and publishable (anon) key. See <code>README.md</code> for the full steps.</p></div>`;
+  }
+
+  // ---------- Home ----------
+  function renderHome() {
+    const recent = store.get('why2meet.recent', []);
+    main.innerHTML = `
+      <div class="center"><p class="tagline">why are we even meeting</p></div>
+      <div class="box" style="max-width:540px">
+        <h2>New Event Name</h2>
+        <input type="text" id="ename" style="width:100%" placeholder="What are we calling this" maxlength="120">
+        <h2 style="margin-top:16px">Why are we meeting? <span class="note">(optional context from the organizer)</span></h2>
+        <textarea id="edesc" style="height:70px" maxlength="1000" placeholder="What is going on here"></textarea>
+        <div class="err" id="err"></div>
+        <div class="center" style="margin-top:6px"><button class="big" id="create">Create Event</button></div>
+      </div>
+      ${recent.length ? `<div class="box" style="max-width:540px">
+        <h2>Your Recent Events <span class="note">(on this device)</span></h2>
+        <ul class="evlist">${recent.map(e => `<li><a href="#${esc(e.id)}">${esc(e.name)}</a></li>`).join('')}</ul>
+      </div>` : ''}`;
+
+    const err = document.getElementById('err');
+    document.getElementById('create').onclick = async ev => {
+      const name = document.getElementById('ename').value.trim();
+      const descr = document.getElementById('edesc').value.trim();
+      if (!name) { err.textContent = 'Please enter an event name.'; return; }
+      ev.target.disabled = true;
+      const id = newEventId();
+      const { error } = await sb.from('events').insert({ id, name, descr });
+      if (error) { err.textContent = 'Couldn\'t create the event: ' + error.message; ev.target.disabled = false; return; }
+      location.hash = '#' + id;
+    };
+  }
+
+  function remember(id, name) {
+    const recent = store.get('why2meet.recent', []).filter(e => e.id !== id);
+    recent.unshift({ id, name });
+    store.set('why2meet.recent', recent.slice(0, 15));
+  }
+
+  // ---------- Event ----------
+  async function renderEvent(id) {
+    main.innerHTML = '<p class="center note">Loading event…</p>';
+    const { data: ev, error } = await sb.from('events').select('id,name,descr').eq('id', id).maybeSingle();
+    if (location.hash.slice(1) !== id) return;
+    if (error) { main.innerHTML = `<p class="center">Couldn't load this event (${esc(error.message)}). <a href="#">Back home</a>.</p>`; return; }
+    if (!ev) { main.innerHTML = '<p class="center">That event doesn\'t exist. <a href="#">Create a new event</a>.</p>'; return; }
+    remember(id, ev.name);
+
+    const me = store.get('why2meet.name', '');
+    const tokens = store.get('why2meet.tokens', {});   // response id -> delete token
+    main.innerHTML = `
+      <h1 class="eventname">${esc(ev.name)}</h1>
+      <div class="sharelink">To invite people to this event, send them this link:<br>
+        <input type="text" id="link" readonly value="${esc(location.href)}">
+        <button id="copy">Copy</button>
+      </div>
+      <div class="cols">
+        <div>
+          <div class="box">
+            <p class="prompt">Why are we meeting?</p>
+            ${ev.descr ? `<p class="note" style="margin-top:0">Organizer: “${esc(ev.descr)}”</p>` : ''}
+            <label for="rname">Your Name:</label><br>
+            <input type="text" id="rname" value="${esc(me)}" maxlength="60" style="width:220px;margin:2px 0 10px">
+            <br><label for="rtext">Your Response:</label>
+            <textarea id="rtext" maxlength="2000" placeholder="Type why you think we're meeting..."></textarea>
+            <div class="err" id="err"></div>
+            <button id="submit">Submit Response</button>
+          </div>
+        </div>
+        <div>
+          <div class="box">
+            <h2>Group's Reasons (<span id="count">0</span>)</h2>
+            <div class="legend">Newest first<span class="swatch"></span>yours</div>
+            <div id="resps"><div class="note">Loading responses…</div></div>
+          </div>
+        </div>
+      </div>`;
+
+    const err = document.getElementById('err');
+    const link = document.getElementById('link');
+    link.onclick = () => link.select();
+    document.getElementById('copy').onclick = async e => {
+      try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Copied!'; }
+      catch { link.select(); e.target.textContent = 'Press Ctrl+C'; }
+      setTimeout(() => e.target.textContent = 'Copy', 2000);
+    };
+
+    let lastJson = '';
+    async function refresh() {
+      const { data, error } = await sb.from('responses')
+        .select('id,name,body,created_at').eq('event_id', id)
+        .order('created_at', { ascending: false }).limit(500);
+      const box = document.getElementById('resps');
+      if (!box) return;
+      if (error) { status.textContent = 'Couldn\'t refresh responses: ' + error.message; return; }
+      status.textContent = '';
+      const json = JSON.stringify(data);
+      if (json === lastJson) return;
+      lastJson = json;
+      document.getElementById('count').textContent = data.length;
+      box.innerHTML = data.map(r => {
+        const own = !!tokens[r.id];
+        return `<div class="resp${own ? ' mine' : ''}">
+          ${own ? `<button class="del" data-id="${esc(r.id)}" title="Delete your response">Delete</button>` : ''}
+          <span class="who">${esc(r.name)}</span><span class="when">${esc(fmt(r.created_at))}</span>
+          <div class="text">${esc(r.body)}</div></div>`;
+      }).join('') || '<div class="empty">No responses yet. Be the first to say why!</div>';
+    }
+
+    document.getElementById('submit').onclick = async e => {
+      const name = document.getElementById('rname').value.trim();
+      const body = document.getElementById('rtext').value.trim();
+      err.textContent = '';
+      if (!name) { err.textContent = 'Please enter your name.'; return; }
+      if (!body) { err.textContent = 'Please enter a response.'; return; }
+      store.set('why2meet.name', name);
+      e.target.disabled = true;
+      const rid = uuid(), tok = uuid();
+      const { error } = await sb.from('responses').insert({ id: rid, event_id: id, name, body, delete_token: tok });
+      e.target.disabled = false;
+      if (error) { err.textContent = 'Couldn\'t save: ' + error.message; return; }
+      tokens[rid] = tok;
+      store.set('why2meet.tokens', tokens);
+      document.getElementById('rtext').value = '';
+      refresh();
+    };
+
+    document.getElementById('resps').onclick = async e => {
+      const b = e.target.closest('.del');
+      if (!b) return;
+      b.disabled = true;
+      const { error } = await sb.rpc('delete_response', { rid: b.dataset.id, tok: tokens[b.dataset.id] });
+      if (error) { b.disabled = false; err.textContent = 'Couldn\'t delete: ' + error.message; return; }
+      delete tokens[b.dataset.id];
+      store.set('why2meet.tokens', tokens);
+      refresh();
+    };
+
+    await refresh();
+    timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+  }
+
+  function renderAbout() {
+    main.innerHTML = `<div class="box" style="max-width:560px">
+      <h2>About why2meet</h2>
+      <p>Create an event, share the link, and have everyone answer one question:
+      <b>why are we meeting?</b> If nobody can answer, maybe it should be an email.</p>
+      <p class="center"><a href="#">Create an event &raquo;</a></p></div>`;
+  }
+
+  function route() {
+    clearInterval(timer);
+    status.textContent = '';
+    const h = location.hash.slice(1);
+    if (h === 'about') return renderAbout();
+    if (!SUPABASE_URL || !SUPABASE_KEY) return setupMessage('The Supabase URL or key is missing.');
+    if (!window.supabase) return setupMessage('The Supabase library didn\'t load. Check your internet connection.');
+    sb ??= window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
+    if (!h) renderHome(); else renderEvent(h);
+  }
+
+  window.addEventListener('hashchange', route);
+  route();
+}
+</script>
+</body>
+</html>
